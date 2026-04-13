@@ -22,7 +22,7 @@ WORKDIR /excalidraw-store
 
 COPY --from=builder /excalidraw-store/package.json ./
 COPY --from=builder /excalidraw-store/yarn.lock ./
-COPY --from=builder /excalidraw-store/node_modules ./
+COPY --from=builder /excalidraw-store/node_modules ./node_modules
 COPY --from=builder /excalidraw-store/index.js ./
 COPY index.html ./
 COPY favicon.ico ./
