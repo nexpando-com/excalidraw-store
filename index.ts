@@ -4,35 +4,44 @@ import express from "express";
 import { nanoid } from "nanoid";
 import favicon from "serve-favicon";
 import * as path from "path";
+import dotenv from "dotenv";
 
-const PROJECT_NAME = process.env.GOOGLE_CLOUD_PROJECT || "excalidraw-json-dev";
-const PROD = PROJECT_NAME === "excalidraw-json";
+dotenv.config();
+
+// const PROJECT_NAME = process.env.GOOGLE_CLOUD_PROJECT || "excalidraw-json-dev";
+// const PROD = PROJECT_NAME === "excalidraw-json";
 const LOCAL = process.env.NODE_ENV !== "production";
-const BUCKET_NAME = PROD
-  ? "excalidraw-json.appspot.com"
-  : "excalidraw-json-dev.appspot.com";
+// const BUCKET_NAME = PROD
+//   ? "excalidraw-json.appspot.com"
+//   : "excalidraw-json-dev.appspot.com";
+
+const PROJECT_ID = process.env.APP_FIREBASE_PROJECT_ID || "";
+const SA_KEY_FILE_PATH =
+  process.env.APP_FIREBASE_STORAGE_SERVICE_ACCOUNT_KEY_FILE_PATH || "";
+const BUCKET_NAME = process.env.APP_FIREBASE_STORAGE_BUCKET_NAME || "";
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || "").split("s*,s*");
 
 const FILE_SIZE_LIMIT = 2 * 1024 * 1024;
-const storage = new Storage(
-  LOCAL
-    ? {
-        projectId: PROJECT_NAME,
-        keyFilename: `${__dirname}/keys/${PROJECT_NAME}.json`,
-      }
-    : undefined
-);
+const storage = new Storage({
+  projectId: PROJECT_ID,
+  keyFilename: SA_KEY_FILE_PATH,
+});
 
 const bucket = storage.bucket(BUCKET_NAME);
 const app = express();
 
-let allowOrigins = [
-  "excalidraw.vercel.app",
-  "https://dai-shi.github.io",
-  "https://excalidraw.com",
-  "https://www.excalidraw.com",
-  "https://math.preview.excalidraw.com",
-];
-if (!PROD) {
+// let allowOrigins = [
+//   "excalidraw.vercel.app",
+//   "https://dai-shi.github.io",
+//   "https://excalidraw.com",
+//   "https://www.excalidraw.com",
+//   "https://math.preview.excalidraw.com",
+// ];
+// if (!PROD) {
+//   allowOrigins.push("http://localhost:");
+// }
+const allowOrigins = CORS_ORIGINS;
+if (LOCAL) {
   allowOrigins.push("http://localhost:");
 }
 
@@ -53,6 +62,8 @@ const corsPost = cors((req, callback) => {
 
 app.use(favicon(path.join(__dirname, "favicon.ico")));
 app.get("/", (req, res) => res.sendFile(`${process.cwd()}/index.html`));
+
+app.get("/health", (req, res) => res.status(200).json({ status: "UP" }));
 
 app.get("/api/v2/:key", corsGet, async (req, res) => {
   try {
